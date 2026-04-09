@@ -1,0 +1,112 @@
+name: Multi-Tenant Deploy
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository }}/website-app
+  CHART_PATH: helm/website
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      image_tag: ${{ steps.meta.outputs.image_tag }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install app dependencies
+        run: |
+          cd app
+          npm install
+
+      - name: Run tests
+        run: |
+          cd app
+          npm test
+
+      - name: Login to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set image metadata
+        id: meta
+        run: echo "image_tag=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+
+      - name: Build and push image
+        run: |
+          docker build -f docker/Dockerfile -t $REGISTRY/$IMAGE_NAME:${{ steps.meta.outputs.image_tag }} .
+          docker push $REGISTRY/$IMAGE_NAME:${{ steps.meta.outputs.image_tag }}
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        tenant: [user1, user2, user3]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup kubectl
+        uses: azure/setup-kubectl@v4
+
+      - name: Setup Helm
+        uses: azure/setup-helm@v4
+
+      - name: Configure kubeconfig
+        run: |
+          mkdir -p "$HOME/.kube"
+          echo "${{ secrets.KUBE_CONFIG_DATA }}" | base64 -d > "$HOME/.kube/config"
+
+      - name: Ensure namespace exists
+        run: kubectl create namespace ${{ matrix.tenant }} --dry-run=client -o yaml | kubectl apply -f -
+
+      - name: Deploy tenant
+        run: |
+          helm upgrade --install website-${{ matrix.tenant }} $CHART_PATH \
+            -n ${{ matrix.tenant }} \
+            -f tenants/${{ matrix.tenant }}-values.yaml \
+            --set image.repository=$REGISTRY/$IMAGE_NAME \
+            --set image.tag=${{ needs.build.outputs.image_tag }}
+
+      - name: Smoke test tenant
+        id: smoke
+        run: |
+          kubectl -n ${{ matrix.tenant }} rollout status deploy/website-${{ matrix.tenant }}-website --timeout=180s
+          kubectl -n ${{ matrix.tenant }} run smoke-${{ matrix.tenant }} --rm --restart=Never --image=curlimages/curl:8.7.1 \
+            -- curl -sS --fail http://website-${{ matrix.tenant }}-website/healthz
+
+      - name: Rollback on failure
+        if: failure()
+        run: |
+          helm -n ${{ matrix.tenant }} history website-${{ matrix.tenant }}
+          PREV_REVISION=$(helm -n ${{ matrix.tenant }} history website-${{ matrix.tenant }} -o json | jq -r 'if length > 1 then .[-2].revision else empty end')
+          if [ -n "$PREV_REVISION" ]; then
+            helm -n ${{ matrix.tenant }} rollback website-${{ matrix.tenant }} "$PREV_REVISION"
+          else
+            echo "No previous revision found; skipping rollback."
+          fi
+
+      - name: Emit Kafka deployment event
+        if: always()
+        run: |
+          STATUS="DeploymentSucceeded"
+          if [ "${{ job.status }}" != "success" ]; then STATUS="DeploymentFailed"; fi
+          echo "{\"eventType\":\"$STATUS\",\"tenant\":\"${{ matrix.tenant }}\",\"version\":\"${{ needs.build.outputs.image_tag }}\",\"timestamp\":\"$(date -u +%Y-%m-%dT%H:%M:%SZ)\"}" > event.json
+          docker run --rm -i edenhill/kcat:1.7.1 -b "${{ secrets.KAFKA_BROKER }}" -t website-events -P < event.json

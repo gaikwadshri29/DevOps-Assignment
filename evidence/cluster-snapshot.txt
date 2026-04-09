@@ -1,0 +1,74 @@
+Friday 10 April 2026 01:10:00 AM IST
+minikube version: v1.37.0
+commit: 65318f4cfff9c12cc87ec9eb8f4cdd57b25047f3
+Client Version: v1.34.1
+Kustomize Version: v5.7.1
+version.BuildInfo{Version:"v3.16.2", GitCommit:"13654a52f7c70a143b1dd51416d633e1071faffb", GitTreeState:"clean", GoVersion:"go1.22.7"}
+NAME              STATUS   AGE
+default           Active   114m
+ingress-nginx     Active   76m
+kafka             Active   61m
+kube-node-lease   Active   114m
+kube-public       Active   114m
+kube-system       Active   114m
+user1             Active   73m
+user2             Active   73m
+user3             Active   73m
+NAME                                        READY   STATUS    RESTARTS   AGE
+pod/website-user1-website-d85c9575c-csq7r   1/1     Running   0          41m
+pod/website-user1-website-d85c9575c-p5jmg   1/1     Running   0          41m
+
+NAME                            TYPE        CLUSTER-IP     EXTERNAL-IP   PORT(S)   AGE
+service/website-user1-website   ClusterIP   10.99.175.67   <none>        80/TCP    69m
+
+NAME                                    READY   UP-TO-DATE   AVAILABLE   AGE
+deployment.apps/website-user1-website   2/2     2            2           69m
+
+NAME                                               DESIRED   CURRENT   READY   AGE
+replicaset.apps/website-user1-website-6c586b9689   0         0         0       69m
+replicaset.apps/website-user1-website-d85c9575c    2         2         2       41m
+
+NAME                                                        REFERENCE                          TARGETS                        MINPODS   MAXPODS   REPLICAS   AGE
+horizontalpodautoscaler.autoscaling/website-user1-website   Deployment/website-user1-website   cpu: 4%/60%, memory: 17%/70%   2         8         2          69m
+NAME                                        READY   STATUS    RESTARTS   AGE
+pod/website-user2-website-6b6549895-7pr27   1/1     Running   0          41m
+pod/website-user2-website-6b6549895-9lqfw   1/1     Running   0          41m
+
+NAME                            TYPE        CLUSTER-IP       EXTERNAL-IP   PORT(S)   AGE
+service/website-user2-website   ClusterIP   10.109.100.252   <none>        80/TCP    69m
+
+NAME                                    READY   UP-TO-DATE   AVAILABLE   AGE
+deployment.apps/website-user2-website   2/2     2            2           69m
+
+NAME                                              DESIRED   CURRENT   READY   AGE
+replicaset.apps/website-user2-website-5df97bb9b   0         0         0       69m
+replicaset.apps/website-user2-website-6b6549895   2         2         2       41m
+
+NAME                                                        REFERENCE                          TARGETS                        MINPODS   MAXPODS   REPLICAS   AGE
+horizontalpodautoscaler.autoscaling/website-user2-website   Deployment/website-user2-website   cpu: 4%/60%, memory: 15%/70%   2         8         2          69m
+NAME                                         READY   STATUS    RESTARTS   AGE
+pod/website-user3-website-78bff7944d-bpzgm   1/1     Running   0          41m
+pod/website-user3-website-78bff7944d-xc8px   1/1     Running   0          41m
+
+NAME                            TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)   AGE
+service/website-user3-website   ClusterIP   10.109.247.62   <none>        80/TCP    69m
+
+NAME                                    READY   UP-TO-DATE   AVAILABLE   AGE
+deployment.apps/website-user3-website   2/2     2            2           69m
+
+NAME                                               DESIRED   CURRENT   READY   AGE
+replicaset.apps/website-user3-website-768dd9777f   0         0         0       69m
+replicaset.apps/website-user3-website-78bff7944d   2         2         2       41m
+
+NAME                                                        REFERENCE                          TARGETS                        MINPODS   MAXPODS   REPLICAS   AGE
+horizontalpodautoscaler.autoscaling/website-user3-website   Deployment/website-user3-website   cpu: 4%/60%, memory: 15%/70%   2         8         2          69m
+NAMESPACE   NAME                    CLASS   HOSTS                       ADDRESS   PORTS   AGE
+user1       website-user1-website   nginx   user1.192.168.49.2.nip.io             80      69m
+user2       website-user2-website   nginx   user2.192.168.49.2.nip.io             80      69m
+user3       website-user3-website   nginx   user3.192.168.49.2.nip.io             80      69m
+NAMESPACE   NAME                    REFERENCE                          TARGETS                        MINPODS   MAXPODS   REPLICAS   AGE
+user1       website-user1-website   Deployment/website-user1-website   cpu: 4%/60%, memory: 17%/70%   2         8         2          69m
+user2       website-user2-website   Deployment/website-user2-website   cpu: 4%/60%, memory: 15%/70%   2         8         2          69m
+user3       website-user3-website   Deployment/website-user3-website   cpu: 4%/60%, memory: 15%/70%   2         8         2          69m
+NAME                     READY   STATUS    RESTARTS   AGE
+kafka-78b76f9bb8-6dx95   1/1     Running   0          43m

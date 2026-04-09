@@ -1,0 +1,42 @@
+replicaCount: 2
+
+image:
+  repository: ghcr.io/owner/repo/website-app
+  tag: latest
+  pullPolicy: IfNotPresent
+
+service:
+  type: ClusterIP
+  port: 80
+  targetPort: 8080
+
+tenant:
+  name: user1
+
+ingress:
+  enabled: true
+  className: nginx
+  host: user1.127.0.0.1.nip.io
+  path: /
+  tls:
+    enabled: false
+    secretName: ""
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+hpa:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 8
+  cpuUtilization: 60
+  memoryUtilization: 70
+
+env:
+  kafkaBrokers: "kafka.kafka.svc.cluster.local:9092"
+  kafkaTopic: "website-events"

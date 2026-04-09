@@ -1,0 +1,6 @@
+# Use this on the host when Minikube pods must reach Kafka (app env: host.minikube.internal:9092).
+# Run: docker compose -f docker-compose.kafka.yml -f docker-compose.kafka.minikube-host.yml up -d
+services:
+  kafka:
+    environment:
+      - KAFKA_CFG_ADVERTISED_LISTENERS=PLAINTEXT://host.minikube.internal:9092

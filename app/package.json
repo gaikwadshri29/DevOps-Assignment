@@ -1,0 +1,15 @@
+{
+  "name": "website-app",
+  "version": "1.0.0",
+  "description": "Multi-tenant website sample app",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node -e \"console.log('No tests configured')\""
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "kafkajs": "^2.2.4",
+    "prom-client": "^15.1.3"
+  }
+}

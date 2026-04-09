@@ -1,0 +1,5 @@
+tenant:
+  name: user3
+
+ingress:
+  host: user3.127.0.0.1.nip.io
